@@ -1,6 +1,10 @@
 # Urdu classifier: MLOps pipeline
 
-The [Urdu news classifier](https://github.com/shace-tariq/urdu-text-classifier) with a production lifecycle around it: tracked training, a model registry with a promotion gate, an API in Docker, CI, and drift monitoring.
+[![CI](https://github.com/shace-tariq/urdu-mlops-serving/actions/workflows/ci.yml/badge.svg)](https://github.com/shace-tariq/urdu-mlops-serving/actions/workflows/ci.yml)
+
+Repo: https://github.com/shace-tariq/urdu-mlops-serving
+
+The [Urdu news classifier](https://github.com/shace-tariq/urdu-news-classifier) with a production lifecycle around it: tracked training, a model registry with a promotion gate, an API in Docker, CI, and drift monitoring.
 
 ```mermaid
 flowchart LR
@@ -20,6 +24,7 @@ flowchart LR
 Needs Docker only. The production model is in the repo (`model/`, 9 MB), so there is nothing to train first.
 
 ```bash
+git clone https://github.com/shace-tariq/urdu-mlops-serving && cd urdu-mlops-serving
 docker compose up --build
 ```
 

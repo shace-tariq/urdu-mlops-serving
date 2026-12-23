@@ -4,14 +4,13 @@ Only the API is deployed. The image has the production model baked in, so it nee
 
 ## Before you start
 
-1. Push this repo to GitHub.
-2. To ship a newer model: `python -m newsops.registry promote`, then `python -m newsops.registry export`, then commit `model/`.
+To ship a newer model: `python -m newsops.registry promote`, then `python -m newsops.registry export`, then commit `model/`.
 
 The fine-tuned transformer will not fit: PyTorch plus XLM-R needs more than 512 MB. Use the Space (option B) for that one, and build with `requirements-transformers.txt`.
 
 ## Option A: Render
 
-1. In Render choose **New > Blueprint** and pick the repo. It reads `render.yaml` (Docker, free plan, health check on `/health`).
+1. In Render choose **New > Blueprint** and pick `shace-tariq/urdu-mlops-serving`. It reads `render.yaml` (Docker, free plan, health check on `/health`).
 2. When it is live, check it: `python scripts/smoke_test.py https://<your-service>.onrender.com`
 
 Render's free services [sleep after 15 minutes without traffic](https://render.com/docs/free) and take about a minute to wake up, plus the model load. Anything that calls the API should wait for `/health` or retry for up to two minutes.
