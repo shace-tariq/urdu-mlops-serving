@@ -1,0 +1,10 @@
+{
+  "kind": "sklearn",
+  "labels": [
+    "business",
+    "entertainment",
+    "science_tech",
+    "sports"
+  ],
+  "run_name": "tfidf-2gram-C10"
+}

@@ -1,0 +1,6 @@
+# Adds what the fine-tuned transformer needs (CPU build of PyTorch, much smaller than the default).
+--extra-index-url https://download.pytorch.org/whl/cpu
+-r requirements-serve.txt
+torch==2.16.0
+transformers==5.27.1
+sentencepiece
