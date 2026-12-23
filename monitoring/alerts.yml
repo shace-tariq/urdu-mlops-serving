@@ -1,0 +1,28 @@
+groups:
+  - name: classifier
+    rules:
+      - alert: ApiDown
+        expr: up{job="classifier"} == 0
+        for: 1m
+        annotations: { summary: "The classifier API is not answering" }
+      - alert: HighErrorRate
+        expr: >
+          sum(rate(http_requests_total{path=~"/predict.*",status=~"5.."}[5m]))
+          / sum(rate(http_requests_total{path=~"/predict.*"}[5m])) > 0.02
+        for: 5m
+        annotations: { summary: "More than 2% of predictions fail" }
+      - alert: SlowPredictions
+        expr: >
+          histogram_quantile(0.95, sum by (le) (rate(http_request_seconds_bucket{path="/predict"}[5m]))) > 0.5
+        for: 5m
+        annotations: { summary: "p95 prediction latency is above 500 ms" }
+      - alert: PredictionDrift
+        expr: drift_psi > 0.25
+        for: 5m
+        annotations: { summary: "{{ $labels.signal }} has drifted from validation (PSI above 0.25)" }
+      - alert: ManyOutOfScopeTexts
+        expr: >
+          sum(rate(predictions_out_of_scope_total[10m])) /
+          sum(rate(predictions_total[10m])) > 0.2
+        for: 10m
+        annotations: { summary: "More than 20% of texts are not Urdu" }
