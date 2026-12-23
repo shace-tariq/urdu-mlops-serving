@@ -1,0 +1,75 @@
+"""The one model interface that everything else uses: raw texts in, class probabilities out.
+
+MLflow stores this file with each model version (models from code). A bundle folder
+holds the weights plus `bundle.json`, whose `kind` picks the backend:
+
+    sklearn       model.joblib            TF-IDF + logistic regression
+    transformers  hf/ (save_pretrained)   the fine-tuned XLM-R from project 2
+
+So the fine-tuned model is a new registry version, not an API change.
+"""
+
+import json
+from pathlib import Path
+
+import mlflow
+import pandas as pd
+
+from urduclf.clean import normalize
+
+
+class SklearnBackend:
+    def __init__(self, bundle: Path, info: dict):
+        import joblib
+
+        self.model = joblib.load(bundle / "model.joblib")
+        order = list(self.model.classes_)
+        self.columns = [order.index(name) for name in info["labels"]]
+
+    def __call__(self, texts):
+        return self.model.predict_proba(texts)[:, self.columns]
+
+
+class TransformersBackend:
+    BATCH = 16
+
+    def __init__(self, bundle: Path, info: dict):
+        import torch
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+        self.torch = torch
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.tokenizer = AutoTokenizer.from_pretrained(bundle / "hf")
+        self.model = AutoModelForSequenceClassification.from_pretrained(bundle / "hf").eval().to(self.device)
+        self.max_length = info.get("max_length", 512)
+        by_name = {name: int(i) for i, name in self.model.config.id2label.items()}
+        self.columns = [by_name[name] for name in info["labels"]]
+
+    def __call__(self, texts):
+        out = []
+        with self.torch.inference_mode():
+            for i in range(0, len(texts), self.BATCH):
+                enc = self.tokenizer(
+                    texts[i : i + self.BATCH],
+                    truncation=True, max_length=self.max_length, padding=True, return_tensors="pt",
+                ).to(self.device)
+                out.append(self.model(**enc).logits.float().softmax(-1).cpu())
+        return self.torch.cat(out).numpy()[:, self.columns]
+
+
+BACKENDS = {"sklearn": SklearnBackend, "transformers": TransformersBackend}
+
+
+class NewsClassifier(mlflow.pyfunc.PythonModel):
+    def load_context(self, context):
+        bundle = Path(context.artifacts["bundle"])
+        self.info = json.loads((bundle / "bundle.json").read_text(encoding="utf-8"))
+        self.profile = json.loads((bundle / "reference.json").read_text(encoding="utf-8"))
+        self.backend = BACKENDS[self.info["kind"]](bundle, self.info)
+
+    def predict(self, context, model_input, params=None):
+        texts = model_input["text"] if isinstance(model_input, pd.DataFrame) else model_input
+        return pd.DataFrame(self.backend([normalize(t) for t in texts]), columns=self.info["labels"])
+
+
+mlflow.models.set_model(NewsClassifier())

@@ -1,0 +1,9 @@
+{
+  "run": "tfidf-2gram-C10",
+  "val_accuracy": 0.9735359856951274,
+  "val_macro_f1": 0.9603109008681464,
+  "val_f1_business": 0.9775766303229788,
+  "val_f1_entertainment": 0.9659666908037654,
+  "val_f1_science_tech": 0.908433734939759,
+  "val_f1_sports": 0.9892665474060823
+}

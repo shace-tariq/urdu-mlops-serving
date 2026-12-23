@@ -1,0 +1,4 @@
+# Same bytes on Windows and Linux, so DVC hashes match.
+* text=auto eol=lf
+*.joblib binary
+*.png binary

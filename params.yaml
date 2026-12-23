@@ -1,0 +1,9 @@
+# Read by the DVC stages in dvc.yaml. Override one value for a new run with:
+#   dvc exp run -S train.C=10      or      python -m newsops.train --C 10
+data:
+  repo: AhmadMustafa/Urdu-Instruct-News-Category-Classification
+  revision: ca9866fc035a4d628052fe9011ee050bfe0dc539
+train:
+  C: 10.0
+  ngram_max: 2
+  max_features: 200000

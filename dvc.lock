@@ -1,0 +1,83 @@
+schema: '2.0'
+stages:
+  fetch:
+    cmd: python -m newsops.data fetch
+    deps:
+    - path: newsops/data.py
+      hash: md5
+      md5: a67f169fb07ee3fa4d512be7b9991e08
+      size: 1741
+    params:
+      params.yaml:
+        data:
+          repo: AhmadMustafa/Urdu-Instruct-News-Category-Classification
+          revision: ca9866fc035a4d628052fe9011ee050bfe0dc539
+    outs:
+    - path: data/raw/news.parquet
+      hash: md5
+      md5: d0792476a8ab64de3d96c08d624324dc
+      size: 114285336
+  prepare:
+    cmd: python -m newsops.data prepare
+    deps:
+    - path: data/raw/news.parquet
+      hash: md5
+      md5: d0792476a8ab64de3d96c08d624324dc
+      size: 114285336
+    - path: newsops/data.py
+      hash: md5
+      md5: a67f169fb07ee3fa4d512be7b9991e08
+      size: 1741
+    - path: urduclf/clean.py
+      hash: md5
+      md5: c5cf85410b0351d01d43a5367db5ad6e
+      size: 2656
+    - path: urduclf/config.py
+      hash: md5
+      md5: 6f72c2a2fe10ed7f832cb8103d62c751
+      size: 1563
+    - path: urduclf/data.py
+      hash: md5
+      md5: 0586575273511072a5df7fb3d78dffd1
+      size: 7988
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 93b0ad3fb19ebe6436a93a5e50b01e13.dir
+      size: 255707660
+      nfiles: 5
+  train:
+    cmd: python -m newsops.train
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 93b0ad3fb19ebe6436a93a5e50b01e13.dir
+      size: 255707660
+      nfiles: 5
+    - path: newsops/bundle.py
+      hash: md5
+      md5: eeb707ea5521ea2b452a306446981c47
+      size: 2532
+    - path: newsops/profile.py
+      hash: md5
+      md5: c4b536f77432f270dbdfdbe8a9d379a9
+      size: 2415
+    - path: newsops/train.py
+      hash: md5
+      md5: 01e07162f849751f74d96847dd9806cd
+      size: 3432
+    - path: urduclf/baseline.py
+      hash: md5
+      md5: 7ab0b7b4a5e79ddf356d110026b48a46
+      size: 2119
+    params:
+      params.yaml:
+        train:
+          C: 10.0
+          ngram_max: 2
+          max_features: 200000
+    outs:
+    - path: metrics.json
+      hash: md5
+      md5: 0cc6cc3030772974bd4bd85607d10730
+      size: 277

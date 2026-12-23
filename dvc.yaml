@@ -1,0 +1,17 @@
+stages:
+  fetch:
+    cmd: python -m newsops.data fetch
+    deps: [newsops/data.py]
+    params: [data]
+    outs: [data/raw/news.parquet]
+  prepare:
+    cmd: python -m newsops.data prepare
+    deps: [newsops/data.py, urduclf/clean.py, urduclf/data.py, urduclf/config.py, data/raw/news.parquet]
+    outs: [data/processed]
+  train:
+    cmd: python -m newsops.train
+    deps: [newsops/train.py, newsops/bundle.py, newsops/profile.py, urduclf/baseline.py, data/processed]
+    params: [train]
+    metrics:
+      - metrics.json:
+          cache: false
