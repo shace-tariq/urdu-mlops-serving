@@ -1,0 +1,7 @@
+*
+!requirements-serve.txt
+!requirements-transformers.txt
+!newsops
+!urduclf
+!model
+**/__pycache__
