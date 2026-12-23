@@ -1,0 +1,7 @@
+# Render Blueprint: API only, with the baked-in model
+services:
+  - type: web
+    name: urdu-classifier-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
