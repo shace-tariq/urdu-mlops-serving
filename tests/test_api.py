@@ -60,6 +60,12 @@ def test_bad_input_is_422(client, body):
     assert client.post("/predict", json=body).status_code == 422
 
 
+def test_home_page_and_its_font(client):
+    page = client.get("/")
+    assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+    assert client.get("/static/nastaliq.woff2").status_code == 200
+
+
 def test_batch_limits(client):
     assert client.post("/predict/batch", json={"texts": []}).status_code == 422
     assert client.post("/predict/batch", json={"texts": [SPORTS] * 65}).status_code == 422

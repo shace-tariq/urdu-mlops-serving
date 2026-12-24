@@ -7,6 +7,7 @@ MLOps lifecycle around project 2's Urdu news classifier. Portfolio project 4 of 
 - `newsops/pyfunc_model.py` the one model interface (sklearn or transformers backend) · `bundle.py` writes and logs it
 - `newsops/registry.py` promote (gate), rollback, export to `model/`, bootstrap an empty registry
 - `newsops/api.py` FastAPI, hot-swaps when the `production` alias moves · `monitor.py` metrics, drift window, log · `profile.py` PSI
+- `newsops/static/index.html` home page at `/`, plain HTML and JS. Its accuracy figure is typed in: update it when a new model ships
 - `urduclf/` copied unchanged from project 2: edit it there, not here
 - `model/` production model exported from the registry; generated, never edit by hand
 

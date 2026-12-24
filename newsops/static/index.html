@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Urdu news classifier</title>
+<meta name="description" content="Paste an Urdu news story and see whether it is business, entertainment, science and technology, or sports.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b5c4a'/%3E%3Cpath d='M4 5h8M6 8h6M4 11h8' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: Nastaliq; src: url(/static/nastaliq.woff2) format("woff2"); font-display: swap; }
+:root {
+  color-scheme: light dark;
+  --page: #eef3f1; --panel: #ffffff; --ink: #14231f; --soft: #52645e; --line: #c9d5d0;
+  --brand: #0b5c4a; --on-brand: #ffffff; --track: #e1e9e6; --quiet: #8fa69e; --warn: #8a4b00; --warn-bg: #fff1dc;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0e1715; --panel: #16211e; --ink: #e8f0ed; --soft: #a3b5af; --line: #30403b;
+    --brand: #5cc7a9; --on-brand: #08201a; --track: #25332f; --quiet: #5f7871; --warn: #ffc476; --warn-bg: #35260f;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.55 system-ui, "Segoe UI", sans-serif; }
+main, footer { width: min(1080px, 100% - 2.5rem); margin: 0 auto; }
+main { padding-top: clamp(1.75rem, 5vw, 3.5rem); }
+h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.7rem); line-height: 1.15; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+.lede { margin: .75rem 0 1.75rem; max-width: 58ch; color: var(--soft); }
+.ur { font-family: Nastaliq, "Noto Nastaliq Urdu", "Urdu Typesetting", serif; }
+.tool { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+form, .result { padding: 1.4rem; min-width: 0; }
+.result { border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+label, h2 { display: block; margin: 0 0 .6rem; font-size: 1rem; font-weight: 600; }
+textarea { width: 100%; min-height: 15rem; padding: .6rem 1rem; resize: vertical; color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 6px; font-size: 1.2rem; line-height: 2.3; }
+textarea::placeholder { color: var(--soft); opacity: 1; }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .9rem 0 1.2rem; color: var(--soft); }
+button { font: inherit; cursor: pointer; border-radius: 6px; min-height: 2.5rem; padding: .35rem .85rem; }
+.examples button { color: var(--ink); background: none; border: 1px solid var(--line); }
+.examples button:hover { border-color: var(--brand); }
+.go { color: var(--on-brand); background: var(--brand); border: 0; font-weight: 600; padding: .6rem 1.4rem; }
+.go:hover { filter: brightness(1.12); }
+.go:disabled { opacity: .6; cursor: progress; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.answer { min-height: 6.2rem; }
+.answer strong { display: block; font-size: 1.9rem; line-height: 1.2; letter-spacing: -.01em; }
+.answer p { margin: .4rem 0 0; color: var(--soft); }
+.answer.warn p { padding: .65rem .8rem; border-radius: 6px; color: var(--warn); background: var(--warn-bg); }
+.desks { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .75rem; }
+.name { display: flex; align-items: baseline; gap: .6rem; }
+.name .ur { font-size: .95rem; line-height: 2; color: var(--soft); }
+.name output { margin-left: auto; font-variant-numeric: tabular-nums; }
+.track { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.track i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--quiet); transition: width .45s ease-out; }
+.top .track i { background: var(--brand); }
+.top .name > span:first-child, .top output { font-weight: 700; }
+.about { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem; margin: 2.5rem 0; }
+.about p { margin: 0; color: var(--soft); }
+a { color: var(--brand); text-underline-offset: 3px; }
+footer { padding-top: 1.1rem; padding-bottom: 2rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; color: var(--soft); }
+@media (max-width: 760px) {
+  .tool, .about { grid-template-columns: minmax(0, 1fr); }
+  .result { border-left: 0; border-top: 1px solid var(--line); }
+  textarea { min-height: 11rem; }
+  .go { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .track i { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Which news desk does this Urdu story belong to?</h1>
+  <p class="lede">Paste a headline or a full article in Urdu. The model sorts it into business, entertainment, science and technology, or sports.</p>
+
+  <div class="tool">
+    <form id="form">
+      <label for="text">Urdu text</label>
+      <textarea id="text" class="ur" dir="rtl" lang="ur" maxlength="20000" required placeholder="خبر یہاں لکھیں"></textarea>
+      <div class="examples" id="examples"><span>Try a story:</span></div>
+      <button class="go" id="go">Classify</button>
+    </form>
+    <section class="result" aria-labelledby="result-title">
+      <h2 id="result-title">Result</h2>
+      <div class="answer" id="answer" role="status"><p>Your story's category will show here. Pick an example to see one now.</p></div>
+      <ul class="desks" id="desks"></ul>
+    </section>
+  </div>
+
+  <div class="about">
+    <section><h2>How accurate it is</h2><p>It put 97.6% of 11,185 articles it had never seen in the right category. Science and technology is its weakest one.</p></section>
+    <section><h2>What it can't do</h2><p>It only knows these four categories, so politics or weather will land in one of them anyway. Text that isn't Urdu gets a warning.</p></section>
+    <section><h2>Use it from code</h2><p>Send a story to <code>POST /predict</code> and get the category and scores as JSON. The <a href="/docs">API docs</a> let you try it.</p></section>
+  </div>
+</main>
+<footer>
+  <span>Built by Shace Tariq</span>
+  <a href="https://github.com/shace-tariq/urdu-mlops-serving">Source on GitHub</a>
+  <span>Your text is not stored.</span>
+</footer>
+
+<script>
+const DESKS = {
+  business: ["Business", "کاروبار"],
+  entertainment: ["Entertainment", "تفریح"],
+  science_tech: ["Science and technology", "سائنس"],
+  sports: ["Sports", "کھیل"],
+};
+const EXAMPLES = {
+  Cricket: "پاکستان کرکٹ ٹیم نے آج سری لنکا کو ہرا کر سیریز اپنے نام کر لی",
+  Markets: "اسٹاک مارکیٹ میں تیزی کے بعد ڈالر کی قیمت میں کمی ریکارڈ کی گئی",
+  Space: "خلائی تحقیقاتی ادارے نے نیا مصنوعی سیارہ کامیابی سے مدار میں بھیج دیا",
+  Film: "نئی فلم کی اداکارہ نے گانے کی ریلیز پر مداحوں کا شکریہ ادا کیا",
+};
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
+
+const rows = {};
+for (const [key, [en, ur]] of Object.entries(DESKS)) {
+  const li = el("li"), name = el("div", "name"), urdu = el("span", "ur", ur), pct = el("output", "", "–");
+  const track = el("div", "track"), bar = el("i");
+  urdu.lang = "ur"; urdu.dir = "rtl";
+  name.append(el("span", "", en), urdu, pct); track.append(bar); li.append(name, track); $("desks").append(li);
+  rows[key] = { li, pct, bar };
+}
+for (const [name, text] of Object.entries(EXAMPLES)) {
+  const b = el("button", "", name);
+  b.type = "button";
+  b.onclick = () => { $("text").value = text; classify(); };
+  $("examples").append(b);
+}
+
+const percent = (x) => (x > 0 && x < 0.01 ? "<1%" : x > 0.99 && x < 1 ? ">99%" : Math.round(x * 100) + "%");
+
+function say(title, detail, warn) {
+  $("answer").className = "answer" + (warn ? " warn" : "");
+  $("answer").replaceChildren(...(title ? [el("strong", "", title)] : []), el("p", "", detail));
+}
+function bars(scores, top) {
+  for (const [key, r] of Object.entries(rows)) {
+    r.li.className = key === top ? "top" : "";
+    r.pct.textContent = scores ? percent(scores[key]) : "–";
+    r.bar.style.width = scores ? scores[key] * 100 + "%" : "0";
+  }
+}
+
+let latest = 0;
+async function classify() {
+  const text = $("text").value.trim();
+  if (!text) { bars(); return say("", "Paste some Urdu text first.", true); }
+  const mine = ++latest;
+  $("go").disabled = true; $("go").textContent = "Classifying…";
+  // The free host sleeps when idle, and waking it takes a while.
+  const slow = setTimeout(() => say("", "The server is waking up. This can take a minute or two."), 4000);
+  try {
+    const r = await fetch("/predict", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
+    });
+    if (mine !== latest) return;
+    if (r.status === 422) { bars(); return say("", "There is no readable text in there. Paste an Urdu sentence.", true); }
+    if (r.status === 503) { bars(); return say("", "The model is still loading. Try again in a few seconds.", true); }
+    if (!r.ok) throw new Error(r.status);
+    const p = await r.json();
+    if (!p.in_scope) { bars(); return say("", "This text is mostly not in Urdu script, so the model can't sort it.", true); }
+    bars(p.scores, p.label);
+    // On phones the result sits below the form.
+    document.querySelector(".result").scrollIntoView({ block: "nearest" });
+    say(DESKS[p.label][0], p.confidence >= 0.8 ? `${percent(p.confidence)} confident`
+      : `Only ${percent(p.confidence)} confident. The story may fit more than one category, or none of them.`);
+  } catch {
+    if (mine === latest) { bars(); say("", "Couldn't reach the server. Check your connection and try again.", true); }
+  } finally {
+    clearTimeout(slow);
+    if (mine === latest) { $("go").disabled = false; $("go").textContent = "Classify"; }
+  }
+}
+$("form").onsubmit = (e) => { e.preventDefault(); classify(); };
+$("text").onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); classify(); } };
+</script>
+</body>
+</html>

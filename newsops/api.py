@@ -17,6 +17,8 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
@@ -25,6 +27,7 @@ from newsops.settings import MODEL_NAME, ServeSettings, tracking_uri
 from urduclf.clean import normalize, urdu_ratio
 
 log = logging.getLogger("uvicorn.error")
+STATIC = Path(__file__).with_name("static")
 
 Text = Annotated[str, Field(min_length=1, max_length=20_000)]
 
@@ -166,6 +169,12 @@ def create_app(settings: ServeSettings | None = None) -> FastAPI:
                           "in_scope": in_scope, "version": model.ref.version})
         monitor.record(items)
         return out
+
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.get("/", include_in_schema=False)
+    def home() -> FileResponse:
+        return FileResponse(STATIC / "index.html")
 
     @app.post("/predict")
     def predict(body: PredictIn) -> Prediction:
