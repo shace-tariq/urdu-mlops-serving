@@ -2,3 +2,4 @@
 * text=auto eol=lf
 *.joblib binary
 *.png binary
+*.woff2 binary

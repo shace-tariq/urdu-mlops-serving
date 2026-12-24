@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/shace-tariq/urdu-mlops-serving/actions/workflows/ci.yml/badge.svg)](https://github.com/shace-tariq/urdu-mlops-serving/actions/workflows/ci.yml)
 
-**Live API: [urdu-classifier-api.onrender.com/docs](https://urdu-classifier-api.onrender.com/docs)** (free hosting, so the first load after a quiet spell can take a minute or two)
+**Try it: [urdu-classifier-api.onrender.com](https://urdu-classifier-api.onrender.com)** · [API docs](https://urdu-classifier-api.onrender.com/docs) (free hosting, so the first load after a quiet spell can take a minute or two)
 
 Repo: https://github.com/shace-tariq/urdu-mlops-serving
 
@@ -19,6 +19,8 @@ flowchart LR
   PROM --> GRAF[Grafana dashboard]
 ```
 
+![Home page after classifying a sports story](docs/home.png)
+
 ![Grafana dashboard while traffic drifts](docs/grafana.png)
 
 ## Run it
@@ -32,6 +34,7 @@ docker compose up --build
 
 | What | Where |
 |---|---|
+| Home page | http://localhost:8000 |
 | API docs | http://localhost:8000/docs |
 | MLflow runs and registry | http://localhost:5000 |
 | Grafana dashboard | http://localhost:3000 |
