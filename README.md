@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/shace-tariq/urdu-mlops-serving/actions/workflows/ci.yml/badge.svg)](https://github.com/shace-tariq/urdu-mlops-serving/actions/workflows/ci.yml)
 
+**Live API: [urdu-classifier-api.onrender.com/docs](https://urdu-classifier-api.onrender.com/docs)** (free hosting, so the first load after a quiet spell can take a minute or two)
+
 Repo: https://github.com/shace-tariq/urdu-mlops-serving
 
 The [Urdu news classifier](https://github.com/shace-tariq/urdu-news-classifier) with a production lifecycle around it: tracked training, a model registry with a promotion gate, an API in Docker, CI, and drift monitoring.
