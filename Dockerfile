@@ -16,7 +16,8 @@ COPY model ./model
 RUN mkdir logs && chown app logs
 
 USER app
-ENV PYTHONUNBUFFERED=1 MLFLOW_DISABLE_TELEMETRY=true MODEL_URI=/app/model PORT=8000
+# MALLOC_ARENA_MAX: keeps freed memory from piling up per thread on a 512 MB host
+ENV MALLOC_ARENA_MAX=2 PYTHONUNBUFFERED=1 MLFLOW_DISABLE_TELEMETRY=true MODEL_URI=/app/model PORT=8000
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=5 \
   CMD python -c "import os,urllib.request as u; u.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/health')"

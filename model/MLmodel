@@ -1,10 +1,10 @@
-artifact_path: /work/mlops-urdu-serving/mlruns/1/models/m-b8d3084d8a9b4a3da9157aed1a91b1eb/artifacts
+artifact_path: /work/mlops-urdu-serving/mlruns/1/models/m-63130226e3bd44caa481055852cc9057/artifacts
 flavors:
   python_function:
     artifacts:
       bundle:
         path: artifacts/bundle
-        uri: /tmp/tmpgjnvvn5t/bundle
+        uri: /tmp/tmpgg_7isaj/bundle
     cloudpickle_version: 3.1.3
     code: null
     env:
@@ -15,9 +15,9 @@ flavors:
     python_version: 3.12.3
     streamable: false
 mlflow_version: 3.19.0
-model_id: m-b8d3084d8a9b4a3da9157aed1a91b1eb
-model_size_bytes: 8940489
-model_uuid: m-b8d3084d8a9b4a3da9157aed1a91b1eb
+model_id: m-63130226e3bd44caa481055852cc9057
+model_size_bytes: 112417357
+model_uuid: m-63130226e3bd44caa481055852cc9057
 prompts: null
-run_id: 6f2a708163b5469bb16ebe817a7e1c0a
-utc_time_created: '2026-12-23 20:01:40.316752'
+run_id: 45c4abb40c93485bab12e8e75ffc927a
+utc_time_created: '2026-12-25 20:13:14.490632'

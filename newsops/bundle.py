@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -36,7 +35,7 @@ def reference_profile(texts, probs: pd.DataFrame) -> dict:
     )
 
 
-def write_bundle(out: Path, info: dict, profile: dict, sklearn_model=None, hf_dir: Path | None = None) -> Path:
+def write_bundle(out: Path, info: dict, profile: dict, sklearn_model=None) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     (out / "bundle.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
     (out / "reference.json").write_text(json.dumps(profile, indent=2), encoding="utf-8")
@@ -44,8 +43,6 @@ def write_bundle(out: Path, info: dict, profile: dict, sklearn_model=None, hf_di
         import joblib
 
         joblib.dump(sklearn_model, out / "model.joblib", compress=3)
-    if hf_dir is not None:
-        shutil.copytree(hf_dir, out / "hf", dirs_exist_ok=True, ignore=shutil.ignore_patterns("checkpoint-*"))
     return out
 
 

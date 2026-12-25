@@ -6,7 +6,7 @@
 
 Repo: https://github.com/shace-tariq/urdu-mlops-serving
 
-The [Urdu news classifier](https://github.com/shace-tariq/urdu-news-classifier) with a production lifecycle around it: tracked training, a model registry with a promotion gate, an API in Docker, CI, and drift monitoring.
+My [fine-tuned Urdu news classifier](https://huggingface.co/shace/urdu-news-classifier) (XLM-RoBERTa, from [project 2](https://github.com/shace-tariq/urdu-news-classifier)) with a production lifecycle around it: tracked training, a model registry with a promotion gate, an API in Docker, CI, and drift monitoring.
 
 ```mermaid
 flowchart LR
@@ -25,7 +25,7 @@ flowchart LR
 
 ## Run it
 
-Needs Docker only. The production model is in the repo (`model/`, 9 MB), so there is nothing to train first.
+Needs Docker only. The production model is in the repo (`model/`, 112 MB), so there is nothing to train first.
 
 ```bash
 git clone https://github.com/shace-tariq/urdu-mlops-serving && cd urdu-mlops-serving
@@ -68,13 +68,14 @@ Runs go to a local `mlflow.db`. To use the compose stack's MLflow instead, set `
 
 | Run | Validation macro-F1 | Test macro-F1 |
 |---|---:|---:|
-| **TF-IDF 1+2-grams, C=10 (production)** | **0.960** | **0.965** |
+| **Fine-tuned XLM-RoBERTa, shrunk to 8-bit (production)** | **0.965** | **0.967** |
+| TF-IDF 1+2-grams, C=10 (production before that) | 0.960 | 0.965 |
 | TF-IDF 1-grams, C=4 | 0.959 | |
 | TF-IDF 1+2-grams, C=4 (project 2's baseline) | 0.958 | 0.963 (from project 2) |
 
-![Three runs in MLflow](docs/mlflow.png)
+![The three TF-IDF runs in MLflow](docs/mlflow.png)
 
-The three runs are close. The gate only asks for a higher score on the same validation articles, so a small gain like this one is not proof of a better model. The test split is scored only for the version that is promoted.
+All four are close. The gate only asks for a higher score on the same validation articles, so a small gain is not proof of a better model: on the test articles, project 2 found the full-size fine-tuned model and a tuned TF-IDF statistically tied. Shrinking cost nothing measurable (0.967, against 0.966 at full size). The test split is scored only for the version that is promoted.
 
 ## Swap in the fine-tuned model
 
@@ -82,13 +83,22 @@ The API only knows "texts in, probabilities out", so the transformer from projec
 
 ```bash
 pip install -r requirements-transformers.txt
-python -m newsops.register_transformer path/to/runs/finetune/model
+python -m newsops.register_transformer shace/urdu-news-classifier --max-length 256
 python -m newsops.registry promote
-python -m newsops.registry export
-docker build --build-arg REQUIREMENTS=requirements-transformers.txt -t urdu-classifier-api .
+python -m newsops.registry export      # then commit model/
 ```
 
-This path is tested with a tiny random XLM-R (`tests/test_transformer.py`). The real fine-tuned model does not exist yet.
+Registering also shrinks the model from 1.1 GB to about 110 MB, so it runs without PyTorch on a free host. It drops the tokens Urdu text does not need (250,002 to about 31,000) and stores the weights as 8-bit integers. The kept tokens come from the training split plus every token in Arabic script, because the training data never contains آ and would lose common words such as آج. Validation is scored on the shrunk model, so any accuracy it loses counts in the promotion gate.
+
+Measured in a container with 512 MB and 0.1 CPU:
+
+| | |
+|---|---:|
+| Memory | about 330 MB, also under load |
+| Headline | 0.2 s |
+| Full article | 1.2 s, up to 2.5 s |
+
+The host's processor matters: one without 8-bit (VNNI) instructions will be slower.
 
 ## Monitoring
 
