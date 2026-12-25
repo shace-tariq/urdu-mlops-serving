@@ -82,13 +82,22 @@ The API only knows "texts in, probabilities out", so the transformer from projec
 
 ```bash
 pip install -r requirements-transformers.txt
-python -m newsops.register_transformer path/to/runs/finetune/model
+python -m newsops.register_transformer shace-tariq/urdu-news-classifier --max-length 256
 python -m newsops.registry promote
-python -m newsops.registry export
-docker build --build-arg REQUIREMENTS=requirements-transformers.txt -t urdu-classifier-api .
+python -m newsops.registry export      # then commit model/
 ```
 
-This path is tested with a tiny random XLM-R (`tests/test_transformer.py`). The real fine-tuned model does not exist yet.
+Registering also shrinks the model from 1.1 GB to about 110 MB, so it runs without PyTorch on a free host. It drops the tokens Urdu text does not need (250,002 to about 31,000) and stores the weights as 8-bit integers. The kept tokens come from the training split plus every token in Arabic script, because the training data never contains آ and would lose common words such as آج. Validation is scored on the shrunk model, so any accuracy it loses counts in the promotion gate.
+
+Measured in a container with 512 MB and 0.1 CPU, using an untrained model of the same size:
+
+| | |
+|---|---:|
+| Memory | about 340 MB |
+| Headline | 0.2 s |
+| Full article | about 1 s |
+
+The host's processor matters: one without 8-bit (VNNI) instructions will be slower.
 
 ## Monitoring
 

@@ -5,6 +5,7 @@ holds the weights plus `bundle.json`, whose `kind` picks the backend:
 
     sklearn       model.joblib            TF-IDF + logistic regression
     transformers  hf/ (save_pretrained)   the fine-tuned XLM-R from project 2
+    onnx          model.onnx              the same model, shrunk for a small CPU (newsops/shrink.py)
 
 So the fine-tuned model is a new registry version, not an API change.
 """
@@ -13,6 +14,7 @@ import json
 from pathlib import Path
 
 import mlflow
+import numpy as np
 import pandas as pd
 
 from urduclf.clean import normalize
@@ -57,7 +59,33 @@ class TransformersBackend:
         return self.torch.cat(out).numpy()[:, self.columns]
 
 
-BACKENDS = {"sklearn": SklearnBackend, "transformers": TransformersBackend}
+class OnnxBackend:
+    """8-bit weights and ONNX Runtime, without PyTorch. Set up for little memory, not for throughput."""
+
+    def __init__(self, bundle: Path, info: dict):
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+
+        self.tokenizer = Tokenizer.from_file(str(bundle / "tokenizer.json"))
+        self.tokenizer.enable_truncation(info["max_length"])
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = 1
+        opts.enable_cpu_mem_arena = False
+        opts.enable_mem_pattern = False
+        self.session = ort.InferenceSession(str(bundle / "model.onnx"), opts, providers=["CPUExecutionProvider"])
+        self.columns = [info["model_labels"].index(name) for name in info["labels"]]
+
+    def __call__(self, texts):
+        rows = []
+        for text in texts:  # one at a time: no padding, and a flat memory peak
+            ids = np.array([self.tokenizer.encode(text).ids], dtype=np.int64)
+            logits = self.session.run(None, {"input_ids": ids, "attention_mask": np.ones_like(ids)})[0][0]
+            exp = np.exp(logits - logits.max())
+            rows.append(exp / exp.sum())
+        return np.array(rows)[:, self.columns]
+
+
+BACKENDS = {"sklearn": SklearnBackend, "transformers": TransformersBackend, "onnx": OnnxBackend}
 
 
 class NewsClassifier(mlflow.pyfunc.PythonModel):
