@@ -1,10 +1,17 @@
 {
-  "kind": "sklearn",
+  "kind": "onnx",
   "labels": [
     "business",
     "entertainment",
     "science_tech",
     "sports"
   ],
-  "run_name": "tfidf-2gram-C10"
+  "model_labels": [
+    "business",
+    "entertainment",
+    "science_tech",
+    "sports"
+  ],
+  "max_length": 256,
+  "run_name": "urdu-news-classifier"
 }

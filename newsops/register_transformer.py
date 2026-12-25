@@ -1,6 +1,6 @@
 """Register project 2's fine-tuned transformer as a new version of the same model.
 
-    python -m newsops.register_transformer shace-tariq/urdu-news-classifier --max-length 256
+    python -m newsops.register_transformer shace/urdu-news-classifier --max-length 256
     python -m newsops.register_transformer path/to/runs/finetune/model --no-shrink
 
 Needs requirements-transformers.txt. By default the model is shrunk first (newsops/shrink.py),

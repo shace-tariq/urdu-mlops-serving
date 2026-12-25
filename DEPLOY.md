@@ -1,12 +1,12 @@
 # Deploy the API
 
-Only the API is deployed. The image has the production model baked in, so it needs no MLflow, database or secrets. In a container limited to 512 MB and 0.1 CPU (Render's free size) it used about 260 MB, was ready after about a minute, and then answered in under 0.1 s.
+Only the API is deployed. The image has the production model baked in, so it needs no MLflow, database or secrets. In a container limited to 512 MB and 0.1 CPU (Render's free size) it used about 330 MB and answered in 0.2 s for a headline and 1.2 s for a full article.
 
 ## Before you start
 
 To ship a newer model: `python -m newsops.registry promote`, then `python -m newsops.registry export`, then commit `model/`.
 
-The shrunk fine-tuned model fits the same size: about 340 MB, 0.2 s for a headline and about 1 s for a full article. The full PyTorch version does not fit.
+The full-size PyTorch version of the model does not fit there.
 
 ## Option A: Render
 
@@ -33,7 +33,7 @@ Hugging Face now [asks for a paid plan](https://huggingface.co/docs/hub/en/space
    ---
    ```
 
-3. Push the repo to the Space. `model/artifacts/bundle/model.joblib` is about 9 MB, so track it with Git LFS there (`git lfs track "*.joblib"`), because the Hub wants large binaries in LFS.
+3. Push the repo to the Space. The model files in `model/artifacts/bundle/` total 112 MB, so track them with Git LFS there (`git lfs track "*.onnx" "*.bin"`), because the Hub wants large binaries in LFS.
 4. Check it: `python scripts/smoke_test.py https://<user>-<space>.hf.space`
 
 ## After a deploy

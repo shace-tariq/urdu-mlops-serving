@@ -1,27 +1,25 @@
 {
   "name": "urdu-news-classifier",
-  "version": "2",
-  "run_name": "tfidf-2gram-C10",
+  "version": "4",
+  "run_name": "transformer-urdu-news-classifier",
   "params": {
-    "kind": "sklearn",
-    "C": "10.0",
-    "ngram_max": "2",
-    "max_features": "200000",
-    "seed": "42",
-    "train_rows": "89477"
+    "kind": "onnx",
+    "source": "shace/urdu-news-classifier",
+    "max_length": "256",
+    "val_rows": "11185"
   },
   "metrics": {
-    "val_accuracy": 0.9735359856951274,
-    "val_macro_f1": 0.9603109008681464,
-    "val_f1_business": 0.9775766303229788,
-    "val_f1_entertainment": 0.9659666908037654,
-    "val_f1_science_tech": 0.908433734939759,
-    "val_f1_sports": 0.9892665474060823,
-    "test_accuracy": 0.9760393383996424,
-    "test_macro_f1": 0.965254533242396,
-    "test_f1_business": 0.9770423991726991,
-    "test_f1_entertainment": 0.9696356275303644,
-    "test_f1_science_tech": 0.924179104477612,
-    "test_f1_sports": 0.9901610017889088
+    "val_accuracy": 0.9771122038444345,
+    "val_macro_f1": 0.9649371879669221,
+    "val_f1_business": 0.9838241393612609,
+    "val_f1_entertainment": 0.9692596334247366,
+    "val_f1_science_tech": 0.9158086008479709,
+    "val_f1_sports": 0.9908563782337199,
+    "test_accuracy": 0.978095663835494,
+    "test_macro_f1": 0.9669976209592995,
+    "test_f1_business": 0.9807173958117354,
+    "test_f1_entertainment": 0.9716342692584593,
+    "test_f1_science_tech": 0.9240121580547113,
+    "test_f1_sports": 0.9916266607122921
   }
 }

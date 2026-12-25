@@ -11,6 +11,8 @@ So the fine-tuned model is a new registry version, not an API change.
 """
 
 import json
+import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import mlflow
@@ -74,15 +76,18 @@ class OnnxBackend:
         opts.enable_mem_pattern = False
         self.session = ort.InferenceSession(str(bundle / "model.onnx"), opts, providers=["CPUExecutionProvider"])
         self.columns = [info["model_labels"].index(name) for name in info["labels"]]
+        # Texts run one at a time, across all requests: no padding, and memory stays flat under load.
+        # Set ONNX_THREADS to score a whole split faster.
+        self.pool = ThreadPoolExecutor(int(os.environ.get("ONNX_THREADS", "1")))
+
+    def _one(self, text):
+        ids = np.array([self.tokenizer.encode(text).ids], dtype=np.int64)
+        logits = self.session.run(None, {"input_ids": ids, "attention_mask": np.ones_like(ids)})[0][0]
+        exp = np.exp(logits - logits.max())
+        return exp / exp.sum()
 
     def __call__(self, texts):
-        rows = []
-        for text in texts:  # one at a time: no padding, and a flat memory peak
-            ids = np.array([self.tokenizer.encode(text).ids], dtype=np.int64)
-            logits = self.session.run(None, {"input_ids": ids, "attention_mask": np.ones_like(ids)})[0][0]
-            exp = np.exp(logits - logits.max())
-            rows.append(exp / exp.sum())
-        return np.array(rows)[:, self.columns]
+        return np.array(list(self.pool.map(self._one, texts)))[:, self.columns]
 
 
 BACKENDS = {"sklearn": SklearnBackend, "transformers": TransformersBackend, "onnx": OnnxBackend}
